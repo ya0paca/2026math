@@ -60,6 +60,9 @@
                     <button id="resetBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition-all cursor-pointer">
                         ↺ 처음으로
                     </button>
+                    <button id="speedBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition-all cursor-pointer border border-slate-200 tabular-nums">
+                        1x
+                    </button>
                 </div>
 
                 <!-- 시간 슬라이더 -->
@@ -163,12 +166,12 @@
                 name: '방향 전환 1회',
                 tMax: 4.0,
                 xMin: -1.0,
-                xMax: 5.0,
+                xMax: 6.0,
                 vMin: -5.0,
                 vMax: 5.0,
                 aMin: -4.0,
                 aMax: 2.0,
-                x: (t) => -t * t + 4 * t,
+                x: (t) => -t * t + 4 * t + 1,
                 v: (t) => -2 * t + 4,
                 a: () => -2
             },
@@ -191,7 +194,9 @@
         let currentPresetKey = 'cubic';
         let currentTime = 0;
         let isPlaying = false;
-        let playbackSpeed = 0.5;
+        let baseSpeed = 0.5;
+        let speedMultiplier = 1;
+        let playbackSpeed = baseSpeed * speedMultiplier;
         let lastFrameTime = null;
         let animId = null;
 
@@ -200,6 +205,7 @@
         const playIcon = document.getElementById('playIcon');
         const playText = document.getElementById('playText');
         const resetBtn = document.getElementById('resetBtn');
+        const speedBtn = document.getElementById('speedBtn');
         const timeSlider = document.getElementById('timeSlider');
         const timeDisplay = document.getElementById('timeDisplay');
         const dirBadge = document.getElementById('dirBadge');
@@ -596,6 +602,19 @@
             stopPlayback();
             currentTime = 0;
             updateUI();
+        });
+
+        speedBtn.addEventListener('click', () => {
+            speedMultiplier = speedMultiplier === 1 ? 2 : 1;
+            playbackSpeed = baseSpeed * speedMultiplier;
+            speedBtn.textContent = `${speedMultiplier}x`;
+            if (speedMultiplier === 2) {
+                speedBtn.classList.add('bg-blue-50', 'text-blue-700', 'border-blue-300');
+                speedBtn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
+            } else {
+                speedBtn.classList.remove('bg-blue-50', 'text-blue-700', 'border-blue-300');
+                speedBtn.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
+            }
         });
 
         timeSlider.addEventListener('input', (e) => {
