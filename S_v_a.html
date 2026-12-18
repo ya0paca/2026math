@@ -60,11 +60,6 @@
                     <button id="resetBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition-all cursor-pointer">
                         ↺ 처음으로
                     </button>
-                    <select id="speedSelect" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs sm:text-sm font-bold border-0 cursor-pointer focus:ring-2 focus:ring-blue-500">
-                        <option value="0.5">0.5x</option>
-                        <option value="1" selected>1.0x</option>
-                        <option value="1.5">1.5x</option>
-                    </select>
                 </div>
 
                 <!-- 시간 슬라이더 -->
@@ -118,7 +113,7 @@
                 <!-- 위치 그래프 -->
                 <div class="flex-1 bg-white rounded-2xl border border-slate-200 shadow-sm px-3 py-1.5 flex flex-col min-h-0">
                     <div class="flex items-center justify-between shrink-0 mb-0.5">
-                        <span class="text-xs font-extrabold text-slate-800">위치 <i class="font-serif text-emerald-600">x(t)</i> <span class="font-medium text-slate-400 ml-1">— 접선의 기울기가 속도</span></span>
+                        <span class="text-xs font-extrabold text-slate-800">위치 <i class="font-serif text-emerald-600">x(t)</i></span>
                     </div>
                     <div class="flex-1 min-h-0 w-full">
                         <canvas id="posCanvas"></canvas>
@@ -128,7 +123,7 @@
                 <!-- 속도 그래프 -->
                 <div class="flex-1 bg-white rounded-2xl border border-slate-200 shadow-sm px-3 py-1.5 flex flex-col min-h-0">
                     <div class="flex items-center justify-between shrink-0 mb-0.5">
-                        <span class="text-xs font-extrabold text-slate-800">속도 <i class="font-serif text-blue-600">v(t)</i> <span class="font-medium text-slate-400 ml-1">— 넓이가 위치 변화량 / 절댓값 넓이가 이동거리</span></span>
+                        <span class="text-xs font-extrabold text-slate-800">속도 <i class="font-serif text-blue-600">v(t)</i></span>
                     </div>
                     <div class="flex-1 min-h-0 w-full">
                         <canvas id="velCanvas"></canvas>
@@ -138,7 +133,7 @@
                 <!-- 가속도 그래프 -->
                 <div class="flex-1 bg-white rounded-2xl border border-slate-200 shadow-sm px-3 py-1.5 flex flex-col min-h-0">
                     <div class="flex items-center justify-between shrink-0 mb-0.5">
-                        <span class="text-xs font-extrabold text-slate-800">가속도 <i class="font-serif text-purple-600">a(t)</i> <span class="font-medium text-slate-400 ml-1">— 속도의 순간 변화율</span></span>
+                        <span class="text-xs font-extrabold text-slate-800">가속도 <i class="font-serif text-purple-600">a(t)</i></span>
                     </div>
                     <div class="flex-1 min-h-0 w-full">
                         <canvas id="accCanvas"></canvas>
@@ -196,7 +191,7 @@
         let currentPresetKey = 'cubic';
         let currentTime = 0;
         let isPlaying = false;
-        let playbackSpeed = 1.0;
+        let playbackSpeed = 0.5;
         let lastFrameTime = null;
         let animId = null;
 
@@ -205,7 +200,6 @@
         const playIcon = document.getElementById('playIcon');
         const playText = document.getElementById('playText');
         const resetBtn = document.getElementById('resetBtn');
-        const speedSelect = document.getElementById('speedSelect');
         const timeSlider = document.getElementById('timeSlider');
         const timeDisplay = document.getElementById('timeDisplay');
         const dirBadge = document.getElementById('dirBadge');
@@ -468,10 +462,10 @@
             ctx.lineTo(curX, h - padB);
             ctx.stroke();
             ctx.restore();
-
-            // 위치 그래프일 때 접선의 기울기(속도) 표시
+            // 위치·속도 그래프일 때 접선의 기울기 표시
             if (options.showTangent) {
-                const slope = p.v(t);
+                const slope = options.slopeFn ? options.slopeFn(t) : p.v(t);
+                const slopeName = options.slopeLabel || 'v';
                 const dt = 0.45;
                 const tL = Math.max(0, t - dt);
                 const tR = Math.min(p.tMax, t + dt);
@@ -487,7 +481,7 @@
                 ctx.stroke();
 
                 // 기울기 배지
-                const label = `기울기(v) = ${slope.toFixed(1)}`;
+                const label = `기울기(${slopeName}) = ${slope.toFixed(1)}`;
                 ctx.font = '700 10px "Noto Sans KR", sans-serif';
                 const bw = ctx.measureText(label).width + 12;
                 const bh = 18;
@@ -536,8 +530,17 @@
             }
 
             drawTrack(p, currentTime);
-            drawGraph(posCanvas, p, p.x, p.xMin, p.xMax, '#059669', currentTime, { showTangent: true });
-            drawGraph(velCanvas, p, p.v, p.vMin, p.vMax, '#2563eb', currentTime, { shadeArea: true });
+            drawGraph(posCanvas, p, p.x, p.xMin, p.xMax, '#059669', currentTime, {
+                showTangent: true,
+                slopeFn: p.v,
+                slopeLabel: 'v'
+            });
+            drawGraph(velCanvas, p, p.v, p.vMin, p.vMax, '#2563eb', currentTime, {
+                shadeArea: true,
+                showTangent: true,
+                slopeFn: p.a,
+                slopeLabel: 'a'
+            });
             drawGraph(accCanvas, p, p.a, p.aMin, p.aMax, '#9333ea', currentTime);
         }
 
@@ -593,10 +596,6 @@
             stopPlayback();
             currentTime = 0;
             updateUI();
-        });
-
-        speedSelect.addEventListener('change', (e) => {
-            playbackSpeed = parseFloat(e.target.value);
         });
 
         timeSlider.addEventListener('input', (e) => {
